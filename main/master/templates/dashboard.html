@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Workhorse Cluster</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#c9d1d9;--green:#3fb950;--blue:#58a6ff;--orange:#d2991d;--red:#f85149;--purple:#a371f7}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);padding:20px}
+.header{text-align:center;padding:20px}.header h1{font-size:2.2em;color:var(--purple)}
+.status-dot{display:inline-block;width:12px;height:12px;background:var(--green);border-radius:50%;margin-right:10px;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px}
+.card h2{font-size:1.1em;margin-bottom:12px;color:var(--blue)}
+.stat-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)}
+.stat-label{color:#8b949e}.stat-value{font-weight:bold}
+.online{color:var(--green)}.offline{color:var(--red)}.busy{color:var(--orange)}
+.worker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.worker-badge{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;font-size:0.85em}
+.worker-badge.online{border-color:var(--green)}.worker-badge.offline{border-color:var(--red);opacity:0.5}
+.job-form{display:flex;flex-direction:column;gap:10px}
+.job-form textarea,.job-form input{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:10px;border-radius:8px;font-size:1em}
+.job-form textarea{min-height:60px;font-family:monospace;resize:vertical}
+.btn{background:var(--purple);color:white;border:none;padding:12px 24px;border-radius:8px;font-size:1em;cursor:pointer;font-weight:bold}
+.btn:hover{opacity:0.85}.toggle-row{display:flex;gap:16px;flex-wrap:wrap}
+.toggle-row label{display:flex;align-items:center;gap:4px;cursor:pointer}
+.job-list{max-height:250px;overflow-y:auto}
+.job-item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.badge{padding:3px 10px;border-radius:12px;font-size:0.75em;font-weight:bold}
+.badge.queued{background:var(--blue);color:#000}.badge.running{background:var(--orange);color:#000}
+.badge.completed{background:var(--green);color:#000}.badge.failed{background:var(--red)}
+.refresh{text-align:center;padding:10px;color:#8b949e;font-size:0.8em}
+.login-box{display:flex;gap:10px;align-items:center}
+.login-box input{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="header">
+    <span class="status-dot"></span>
+    <h1>⚡ Workhorse Cluster</h1>
+    <p>Laptop → i7+GPU → <span id="workerCount">0</span> Workers | <span id="loginStatus">Login Required</span></p>
+</div>
+<div class="grid">
+    <div class="card"><h2>🖥️ SubMaster (i7 + GPU)</h2>
+        <div class="stat-row"><span class="stat-label">Status</span><span class="stat-value online" id="i7Status">● Checking...</span></div>
+        <div class="stat-row"><span class="stat-label">GPU Free</span><span class="stat-value" id="gpuFree">--</span></div>
+        <div class="stat-row"><span class="stat-label">Queue</span><span class="stat-value" id="queueLen">0</span></div>
+        <div class="stat-row"><span class="stat-label">Running</span><span class="stat-value" id="runningJobs">0</span></div>
+    </div>
+    <div class="card"><h2>💻 Laptop</h2>
+        <div class="stat-row"><span class="stat-label">CPU</span><span class="stat-value" id="localCpu">--</span></div>
+        <div class="stat-row"><span class="stat-label">RAM</span><span class="stat-value" id="localRam">--</span></div>
+        <div class="stat-row"><span class="stat-label">Hostname</span><span class="stat-value" id="localHost">--</span></div>
+    </div>
+</div>
+<div class="card" style="margin-bottom:20px"><h2>👥 Worker Army</h2>
+    <div class="worker-grid" id="workerGrid"><div class="worker-badge offline">Waiting...</div></div>
+</div>
+<div class="card" style="margin-bottom:20px"><h2>🔑 Login</h2>
+    <div class="login-box">
+        <input type="text" id="loginUser" placeholder="Username (admin/user)">
+        <input type="password" id="loginPass" placeholder="Password">
+        <button class="btn" onclick="doLogin()" style="padding:8px 16px">Login</button>
+        <span id="loginMsg"></span>
+    </div>
+</div>
+<div class="grid">
+    <div class="card"><h2>🚀 Submit Job</h2>
+        <form class="job-form" id="jobForm">
+            <textarea id="cmdInput" placeholder="blender -b scene.blend -f 1..100" required></textarea>
+            <div class="toggle-row">
+                <label><input type="checkbox" id="gpuToggle"> 🎮 GPU</label>
+                <label><input type="checkbox" id="splitToggle"> 🔀 Split</label>
+            </div>
+            <input type="text" id="depInput" placeholder="Dependency Job ID (optional)">
+            <div style="display:flex;gap:10px;align-items:center">
+                <span>Priority:</span><input type="range" id="prioritySlider" min="1" max="10" value="5" style="flex:1">
+                <span id="priorityLabel">5</span>
+            </div>
+            <button type="submit" class="btn">⚡ SUBMIT</button>
+        </form>
+    </div>
+    <div class="card"><h2>📋 Recent Jobs</h2>
+        <div class="job-list" id="jobList"><div class="job-item">No jobs yet</div></div>
+    </div>
+</div>
+<div class="refresh">Auto-refresh every 2s | <span id="lastRefresh">--</span> | <a href="/api/metrics">Metrics</a></div>
+<script>
+let token=localStorage.getItem('wh_token')||'';
+const API='/api';
+const headers=()=>({'Content-Type':'application/json',...(token?{'Authorization':`Bearer ${token}`}:{})});
+let recentJobs=[];
+async function refresh(){try{const r=await fetch(`${API}/status`);const d=await r.json();updateUI(d);document.getElementById('lastRefresh').textContent=new Date().toLocaleTimeString()}catch(e){}}
+function updateUI(d){
+    document.getElementById('i7Status').textContent=d.error?'🔴 Offline':'🟢 Online';
+    document.getElementById('i7Status').className='stat-value '+(d.error?'offline':'online');
+    document.getElementById('gpuFree').textContent=d.gpu?(d.gpu.free_mb||0).toFixed(0)+' MB':'--';
+    document.getElementById('queueLen').textContent=d.queue_length||0;
+    document.getElementById('runningJobs').textContent=d.running||0;
+    const local=d.local||{};
+    document.getElementById('localCpu').textContent=(local.cpu||0)+'%';
+    document.getElementById('localRam').textContent=(local.ram||0).toFixed(1)+'%';
+    document.getElementById('localHost').textContent=local.hostname||'--';
+    const workers=d.workers||{};
+    document.getElementById('workerCount').textContent=Object.keys(workers).length;
+    document.getElementById('workerGrid').innerHTML=Object.entries(workers).map(([id,w])=>`<div class="worker-badge ${w.status}"><strong>${id}</strong><br><small>${w.status}</small><br><small>${w.tasks_done||0} done</small></div>`).join('')||'<div class="worker-badge offline">No workers</div>';
+}
+async function doLogin(){const u=document.getElementById('loginUser').value;const p=document.getElementById('loginPass').value;const r=await fetch(`${API}/login`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});const d=await r.json();if(d.token){token=d.token;localStorage.setItem('wh_token',token);document.getElementById('loginStatus').textContent=`👤 ${d.username}`;document.getElementById('loginMsg').textContent='✅'}else{document.getElementById('loginMsg').textContent='❌ '+d.error}}
+document.getElementById('jobForm').addEventListener('submit',async(e)=>{e.preventDefault();const cmd=document.getElementById('cmdInput').value.trim();if(!cmd)return;const payload={command:cmd,gpu:document.getElementById('gpuToggle').checked,split:document.getElementById('splitToggle').checked,priority:parseInt(document.getElementById('prioritySlider').value)};const dep=document.getElementById('depInput').value.trim();if(dep)payload.dependency=dep;const r=await fetch(`${API}/submit`,{method:'POST',headers:headers(),body:JSON.stringify(payload)});const result=await r.json();if(result.job_id){recentJobs.unshift({id:result.job_id,cmd:cmd.substring(0,50),status:'queued',progress:0});if(recentJobs.length>20)recentJobs.pop();renderJobs();document.getElementById('cmdInput').value=''}else{alert('Error: '+JSON.stringify(result))}});
+document.getElementById('prioritySlider').addEventListener('input',function(){document.getElementById('priorityLabel').textContent=this.value});
+function renderJobs(){document.getElementById('jobList').innerHTML=recentJobs.map(j=>`<div class="job-item"><span>${j.cmd}…</span><span class="badge ${j.status}">${j.status}</span></div>`).join('')||'<div class="job-item">No jobs yet</div>'}
+if(token){document.getElementById('loginStatus').textContent='👤 Logged in';document.getElementById('loginMsg').textContent='✅'}
+setInterval(refresh,2000);refresh();
+</script>
+</body>
+</html>

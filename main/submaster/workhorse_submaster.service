@@ -1,0 +1,14 @@
+[Unit]
+Description=Workhorse SubMaster (i7)
+After=network.target
+
+[Service]
+Type=simple
+User=YOUR_USERNAME
+WorkingDirectory=/home/YOUR_USERNAME/workhorse/submaster     # YOUR_USERNAME=user name of the computer
+ExecStart=/usr/bin/python3 submaster.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

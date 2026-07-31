@@ -1,0 +1,14 @@
+[Unit]
+Description=Workhorse Master Dashboard
+After=network.target
+
+[Service]
+Type=simple
+User=YOUR_USERNAME
+WorkingDirectory=/home/YOUR_USERNAME/workhorse/master           # enter YOUR_USERNAME=system username
+ExecStart=/usr/bin/python3 master.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

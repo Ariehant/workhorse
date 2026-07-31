@@ -1,0 +1,13 @@
+flask==3.1.*
+flask-compress==1.15
+requests==2.32.*
+psutil==6.1.*
+wakeonlan==3.1.*
+rich==13.9.*
+GPUtil==1.4.*
+structlog==24.*
+prometheus-client==0.21.*
+pyjwt==2.9.*
+cryptography==43.*
+pytest==8.*
+pytest-cov==6.*

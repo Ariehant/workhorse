@@ -1,0 +1,47 @@
+workhorse/
+├── README.md
+├── LICENSE
+├── .gitignore
+├── CONTRIBUTING.md
+├── setup.md
+├── cluster_config.json
+├── requirements.txt
+├── install.sh
+│
+├── master/
+│   ├── master.py
+│   ├── auth.py
+│   ├── templates/
+│   │   └── dashboard.html
+│   ├── workhorse-master.service
+│   └── setup_laptop.sh
+│
+├── submaster/
+│   ├── submaster.py
+│   ├── gpu_pool.py
+│   ├── dlq.py
+│   ├── workhorse-submaster.service
+│   └── setup_i7.sh
+│
+├── worker/
+│   ├── worker.py
+│   ├── workhorse-worker.service
+│   └── setup_i5.sh
+│
+├── utils/
+│   ├── auto_discover.py
+│   ├── health_monitor.py
+│   ├── logging_setup.py
+│   ├── metrics.py
+│   ├── certs.py
+│   └── wake_lock.py
+│
+├── cli/
+│   └── workhorse
+│
+├── tests/
+│   └── test_queue.py
+│
+└── .github/
+    └── workflows/
+        └── ci.yml

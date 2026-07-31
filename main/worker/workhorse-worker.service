@@ -1,0 +1,14 @@
+[Unit]
+Description=Workhorse Worker (i5)
+After=network.target
+
+[Service]
+Type=simple
+User=YOUR_USERNAME
+WorkingDirectory=/home/YOUR_USERNAME/workhorse/worker
+ExecStart=/usr/bin/python3 worker.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.db
+*.sqlite3
+logs/
+results/
+work/
+*.log
+.env
+.vscode/
+.idea/
+cluster_config.json
+certs/
+dlq/
+venv/
